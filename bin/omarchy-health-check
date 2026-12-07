@@ -56,8 +56,10 @@ if (( ${#missing[@]} )); then
 fi
 
 # 3. Unbalanced transaction markers in the pacman log
-started=$(tail -4000 "$pacman_log" 2>/dev/null | grep -c "transaction started" || true)
-completed=$(tail -4000 "$pacman_log" 2>/dev/null | grep -c "transaction completed" || true)
+#    Count over the whole log: a truncated tail can split a transaction at the
+#    window boundary and report a bogus imbalance.
+started=$(grep -c "transaction started" "$pacman_log" 2>/dev/null || true)
+completed=$(grep -c "transaction completed" "$pacman_log" 2>/dev/null || true)
 if (( started != completed )); then
   issues+=("pacman.log imbalance: $started started vs $completed completed (aborted transaction)")
   fixes+=("grep -n 'transaction' $pacman_log | tail -20   # investigate: identify the package that did not finish")
