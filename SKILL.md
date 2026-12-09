@@ -128,7 +128,9 @@ grep -n 'grep -c "transaction started"' \
 
 ## Note on updates
 
-This is a locally modified copy of a third-party plugin. A plugin update may
-overwrite `bin/omarchy-health-check`; re-apply the one-file fix above after
-updating, then rerun the verification. The full plugin in this bundle is a
-known-good snapshot, so replacing the whole plugin directory also works.
+The fix is upstream: `bin/omarchy-health-check` counts markers over the whole
+log, and `tests/run-tests.sh` guards it (a long balanced log must stay clean,
+a long unbalanced one must still be caught). Anything at or after the commit
+that added those tests needs nothing re-applied; only an older copy does. The
+full plugin in this bundle is a known-good snapshot, so replacing the whole
+plugin directory also works.
