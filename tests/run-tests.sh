@@ -179,6 +179,33 @@ out=$(run omarchy-health-check --report); rc=$?
 eq "log imbalance -> rc 1" 1 "$rc"
 has "log imbalance -> reported" "pacman.log imbalance" "$out"
 
+# A log longer than 4000 lines whose last 4000 begin inside a transaction: the
+# whole-log count balances, but a `tail -4000` window drops the "transaction
+# started" line and invents an aborted transaction (the 98-vs-99 false alarm).
+sandbox
+{
+  printf '[2026-10-01T09:00:00-0700] [PACMAN] Running transaction started\n'
+  for i in $(seq 1 4200); do
+    printf '[2026-10-01T09:00:01-0700] [ALPM] installed pkg-%s\n' "$i"
+  done
+  printf '[2026-10-01T09:00:02-0700] [ALPM] transaction completed\n'
+} >"$SB/log/pacman.log"
+out=$(run omarchy-health-check --report); rc=$?
+eq "long log, whole-file balance -> rc 0" 0 "$rc"
+hasnt "long log -> no tail-window imbalance" "pacman.log imbalance" "$out"
+
+# The fix must not hide a real imbalance in a long log either.
+sandbox
+{
+  for i in $(seq 1 4200); do
+    printf '[2026-10-01T09:00:01-0700] [ALPM] installed pkg-%s\n' "$i"
+  done
+  printf '[2026-10-01T09:00:02-0700] [ALPM] transaction completed\n'
+} >"$SB/log/pacman.log"
+out=$(run omarchy-health-check --report); rc=$?
+eq "long log, real imbalance -> rc 1" 1 "$rc"
+has "long log, real imbalance -> reported" "pacman.log imbalance" "$out"
+
 sandbox
 touch "$SB/etc/pacman.conf.pacnew"
 out=$(run omarchy-health-check --report); rc=$?
